@@ -1,0 +1,21 @@
+# Compiled C/C++ artifacts
+*.exe
+*.o
+*.obj
+*.out
+*.pdb
+*.ilk
+
+# Java artifacts
+*.class
+*.jar
+target/
+build/
+out/
+
+# IDE and OS files
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
