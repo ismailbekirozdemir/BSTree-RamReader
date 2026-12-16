@@ -26,12 +26,12 @@ JavaFX tabanlı bir orkestratörün iki bağımsız C sürecini yönettiği dene
 | Dosya | Rol | Durum |
 | --- | --- | --- |
 | `writer.c` | C1 — `ADD`, `DEL`, `QUIT` komutlarıyla heap üzerinde BST yöneten süreç | Hazır |
-| `reader.c` | C2 — Windows `OpenProcess` + `ReadProcessMemory` ile bellek okuyucu | Devam ediyor (WIP) |
+| `reader.c` | C2 — Windows `OpenProcess` + `ReadProcessMemory` ile özyinelemeli JSON çıktısı ve `READ`/`QUIT` döngüsü | Hazır |
 
 ## Yol Haritası
 
 - [x] **Adım 1:** `writer.c` (C1) — BST `ADD` / `DEL` / `QUIT` stdin/stdout protokolü ve `READY <pid> <root_ptr>` yayını
-- [ ] **Adım 2:** `reader.c` (C2) — `ReadProcessMemory` ile bellekten ağaç okuma ve JSON çıktısı *(devam ediyor)*
+- [x] **Adım 2:** `reader.c` (C2) — `ReadProcessMemory` ile bellekten ağaç okuma, özyinelemeli JSON çıktısı ve `READ`/`QUIT` döngüsü
 - [ ] **Adım 3:** Java orkestrasyon köprüsü (`ProcessBuilder`)
 - [ ] **Adım 4:** Ağaca göre dinamik değişen JavaFX arayüzü
 
