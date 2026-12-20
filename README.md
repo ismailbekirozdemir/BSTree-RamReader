@@ -5,6 +5,8 @@ JavaFX tabanlı bir orkestratörün iki bağımsız C sürecini yönettiği dene
 - **`writer.c` (C1):** `stdin`/`stdout` üzerinden CRD (`ADD` / `DEL` / `QUIT`) komutlarını alır ve kendi heap belleğinde bir Binary Search Tree (BST) yönetir. **`reader.c`'nin varlığından tamamen habersizdir.**
 - **`reader.c` (C2):** Windows `OpenProcess` ve `ReadProcessMemory` API'lerini kullanarak `writer.c` sürecinin sanal belleğini dışarıdan okur ve ağaç yapısını Java'ya aktarır.
 
+![BSTree-RamReader Solarized RAM Workbench](docs/screenshots/bstree-ram-workbench.jpg)
+
 ## Mimari
 
 ```text
