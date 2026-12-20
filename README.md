@@ -27,13 +27,22 @@ JavaFX tabanlı bir orkestratörün iki bağımsız C sürecini yönettiği dene
 | --- | --- | --- |
 | `writer.c` | C1 — `ADD`, `DEL`, `QUIT` komutlarıyla heap üzerinde BST yöneten süreç | Hazır |
 | `reader.c` | C2 — Windows `OpenProcess` + `ReadProcessMemory` ile özyinelemeli JSON çıktısı ve `READ`/`QUIT` döngüsü | Hazır |
+| `java/` | Maven + JavaFX 17 + Jackson orkestratörü ve Solarized Dark canlı bellek arayüzü | Hazır |
+| `.github/workflows/release-windows.yml` | GitHub Actions — statik GCC + `jpackage` ile JDK'sız taşınabilir Windows `.zip` yayını | Hazır |
 
 ## Yol Haritası
 
 - [x] **Adım 1:** `writer.c` (C1) — BST `ADD` / `DEL` / `QUIT` stdin/stdout protokolü ve `READY <pid> <root_ptr>` yayını
 - [x] **Adım 2:** `reader.c` (C2) — `ReadProcessMemory` ile bellekten ağaç okuma, özyinelemeli JSON çıktısı ve `READ`/`QUIT` döngüsü
-- [ ] **Adım 3:** Java orkestrasyon köprüsü (`ProcessBuilder`)
-- [ ] **Adım 4:** Ağaca göre dinamik değişen JavaFX arayüzü
+- [x] **Adım 3:** Java orkestrasyon köprüsü (`ProcessBuilder` + Jackson)
+- [x] **Adım 4:** Ağaca göre dinamik ölçeklenen (Auto-Fit) Solarized Dark JavaFX arayüzü
+- [x] **Adım 5:** `jpackage` ile JDK gerektirmeyen taşınabilir Windows paketi ve otomatik GitHub Releases yayını
+
+## İndir ve Çalıştır (JDK Gerektirmez — Windows x64)
+
+1. GitHub **Releases** sayfasından `BSTree-RamReader-win64.zip` dosyasını indir.
+2. Zip içeriğini herhangi bir klasöre çıkar.
+3. `BSTree-RamReader.exe` dosyasına çift tıkla (JDK, JavaFX veya GCC kurulu olması gerekmez; gömülü JRE ve statik derlenmiş `writer.exe` / `reader.exe` paketin içindedir).
 
 ## Derleme ve Test (Windows / MinGW-w64 / UCRT64 GCC)
 

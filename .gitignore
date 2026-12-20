@@ -12,6 +12,8 @@
 target/
 build/
 out/
+dist/
+*.zip
 
 # IDE and OS files
 .vscode/

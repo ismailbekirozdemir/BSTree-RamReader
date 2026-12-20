@@ -863,6 +863,22 @@ public class App extends Application {
     }
 
     private String resolveExePath(String exeName) {
+        try {
+            Path codeLocation = Path.of(App.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            Path baseDir = Files.isDirectory(codeLocation) ? codeLocation : codeLocation.getParent();
+            if (baseDir != null) {
+                Path besideJar = baseDir.resolve(exeName).normalize();
+                if (Files.exists(besideJar)) {
+                    return besideJar.toString();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+
+        Path inAppDir = Path.of("app", exeName).toAbsolutePath().normalize();
+        if (Files.exists(inAppDir)) {
+            return inAppDir.toString();
+        }
         Path inCwd = Path.of(exeName).toAbsolutePath().normalize();
         if (Files.exists(inCwd)) {
             return inCwd.toString();

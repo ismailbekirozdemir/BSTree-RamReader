@@ -1,0 +1,99 @@
+name: Build & Release Windows Portable (jpackage)
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'maven'
+          cache-dependency-path: 'java/pom.xml'
+
+      - name: Compile static C binaries (writer.exe & reader.exe)
+        run: |
+          gcc --version
+          gcc -Wall -Wextra -O2 -static writer.c -o writer.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gcc -Wall -Wextra -O2 -static reader.c -o reader.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build JavaFX app & copy runtime dependencies
+        run: |
+          mvn -f java/pom.xml -B clean package dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/dist-input
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item "java/target/bstree-ramreader-ui-1.0-SNAPSHOT.jar" "java/target/dist-input/" -Force
+          Copy-Item "writer.exe" "java/target/dist-input/" -Force
+          Copy-Item "reader.exe" "java/target/dist-input/" -Force
+
+      - name: Package portable Windows app-image (jpackage)
+        run: |
+          if (Test-Path "dist") { Remove-Item -Recurse -Force "dist" }
+          jpackage `
+            --type app-image `
+            --name "BSTree-RamReader" `
+            --app-version "1.0.0" `
+            --input "java/target/dist-input" `
+            --main-jar "bstree-ramreader-ui-1.0-SNAPSHOT.jar" `
+            --main-class "com.ramreader.Launcher" `
+            --add-modules "java.base,java.desktop,java.logging,java.naming,java.scripting,java.xml,jdk.unsupported" `
+            --dest "dist"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Smoke-test bundled executables
+        run: |
+          $exe = "dist/BSTree-RamReader/BSTree-RamReader.exe"
+          $writer = "dist/BSTree-RamReader/app/writer.exe"
+          $reader = "dist/BSTree-RamReader/app/reader.exe"
+          if (-not (Test-Path $exe)) { throw "Missing $exe" }
+          if (-not (Test-Path $writer)) { throw "Missing $writer" }
+          if (-not (Test-Path $reader)) { throw "Missing $reader" }
+          $out = "ADD 50`nDEL 50`nQUIT" | & $writer
+          if ($LASTEXITCODE -ne 0) { throw "writer.exe smoke test failed ($LASTEXITCODE)" }
+          Write-Output $out
+
+      - name: Archive portable zip
+        run: |
+          Compress-Archive -Path "dist/BSTree-RamReader" -DestinationPath "BSTree-RamReader-win64.zip" -Force
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BSTree-RamReader-win64
+          path: BSTree-RamReader-win64.zip
+
+      - name: Publish to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $isTag = $env:GITHUB_REF -like "refs/tags/v*"
+          $tag = if ($isTag) { $env:GITHUB_REF_NAME } else { "latest" }
+          $title = if ($isTag) { "BSTree-RamReader $tag (Windows Portable)" } else { "BSTree-RamReader Latest (Windows Portable)" }
+          $notes = "JDK, JavaFX ve GCC gerektirmeyen tasinabilir Windows x64 paketi (jpackage + statik writer.exe / reader.exe). Zip dosyasini cikarip BSTree-RamReader.exe dosyasini calistirin."
+
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag "BSTree-RamReader-win64.zip" --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            gh release create $tag "BSTree-RamReader-win64.zip" --title $title --notes $notes --target $env:GITHUB_SHA
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
